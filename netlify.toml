@@ -5,3 +5,33 @@
 # Wymusza runtime Next.js na Netlify (SSR, server actions, API routes).
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# ─────────────────────────────────────────────────────────────
+# Cache. Bez tych nagłówków każdy powrót na stronę pobierał zdjęcia od nowa,
+# a przy ruchu botów mnożyło się to przez tysiące — stąd przekroczony limit
+# transferu w grudniu 2026.
+# ─────────────────────────────────────────────────────────────
+
+# Zdjęcia przetworzone przez next/image. Adres zawiera szerokość i jakość,
+# więc przy podmianie pliku zmienia się też URL — rok w cache jest bezpieczny.
+[[headers]]
+  for = "/_next/image*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Pliki budowane przez Next mają hash w nazwie.
+[[headers]]
+  for = "/_next/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Źródłowe pliki z public/ — nazwy są stałe, więc krócej, ale wciąż z CDN.
+[[headers]]
+  for = "/produkty/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/kategorie/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
