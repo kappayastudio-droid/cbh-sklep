@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation"
 
+import { sendNewRegistrationNotice } from "@/lib/email-admin-notice"
 import { isValidNip, looksLikeForeignVat, normalizeNip } from "@/lib/nip"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { verifyBusinessByNip } from "@/lib/verify-business"
@@ -167,6 +168,23 @@ export async function signup(formData: FormData) {
         if (auditError) {
           console.error("[rejestracja] brak tabeli nip_verifications", auditError)
         }
+
+        // Powiadomienie dla właścicieli sklepu. Świadomie BEZ await —
+        // klient nie ma czekać na serwer poczty, a awaria maila nie może
+        // wpłynąć na wynik rejestracji.
+        void sendNewRegistrationNotice({
+          email,
+          companyName: String(formData.get("company") ?? "") || null,
+          nip: looksLikeForeignVat(rawNip) ? rawNip : normalizeNip(rawNip),
+          phone: String(formData.get("phone") ?? "") || null,
+          personName:
+            [formData.get("firstName"), formData.get("lastName")]
+              .map((x) => String(x ?? "").trim())
+              .filter(Boolean)
+              .join(" ") || null,
+          outcome: v.outcome,
+          note: v.note,
+        })
       }
     } catch {
       // Błąd zapisu adresu/promocji nie może blokować rejestracji.
