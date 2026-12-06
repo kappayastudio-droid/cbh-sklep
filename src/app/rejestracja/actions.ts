@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation"
 
 import { sendNewRegistrationNotice } from "@/lib/email-admin-notice"
+import { checkRegistration } from "@/lib/antibot"
 import { isValidNip, looksLikeForeignVat, normalizeNip } from "@/lib/nip"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { verifyBusinessByNip } from "@/lib/verify-business"
@@ -41,6 +42,19 @@ export async function signup(formData: FormData) {
   if (!email || !password) {
     redirect(
       "/rejestracja?error=" + encodeURIComponent("Podaj e-mail i hasło.")
+    )
+  }
+  // Sito antybotowe. Przed utworzeniem konta i przed odpytaniem wykazu VAT,
+  // bo bot nie ma dostać ani konta, ani jednego z 100 dziennych zapytań do MF.
+  // Komunikat celowo ogólny — nie podpowiadamy, które sito zadziałało.
+  const bot = checkRegistration(formData, email)
+  if (!bot.ok) {
+    console.warn("[rejestracja] odrzucono jako bot:", bot.reason, email)
+    redirect(
+      "/rejestracja?error=" +
+        encodeURIComponent(
+          "Nie udało się wysłać formularza. Odśwież stronę i spróbuj ponownie."
+        )
     )
   }
 
