@@ -3,6 +3,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import { NipField } from "@/components/nip-field"
+import { HONEYPOT_FIELD, TIMESTAMP_FIELD } from "@/lib/antibot"
 
 import { signup } from "@/app/rejestracja/actions"
 import { PageBanner } from "@/components/layout/page-banner"
@@ -101,6 +102,20 @@ export default async function RejestracjaPage({
           </div>
         )}
         <form className="flex flex-col gap-lg" action={signup}>
+          {/* Pułapka na boty: człowiek tego nie widzi, więc nie wypełni.
+              Nie używamy type="hidden" — część botów je pomija. */}
+          <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
+            <label htmlFor={HONEYPOT_FIELD}>Strona www firmy</label>
+            <input
+              id={HONEYPOT_FIELD}
+              name={HONEYPOT_FIELD}
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+          {/* Znacznik czasu — zgłoszenie wysłane w ułamku sekundy to bot. */}
+          <input type="hidden" name={TIMESTAMP_FIELD} value={Date.now()} />
           {/* Dane konta */}
           <div className="flex flex-col gap-md">
             <Field
